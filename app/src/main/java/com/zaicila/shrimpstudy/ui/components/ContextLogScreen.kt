@@ -25,8 +25,7 @@ fun ContextLogScreen(history: List<String>, settings: UserSettings) {
                             "${settings.orientationLabel} and stationary. " +
                             "The proximity sensor provides additional " +
                             "confidence in the detected study context (if toggle is on face down). " +
-                            "If proximity is 'near', detection takes 5 seconds. " +
-                            "Otherwise, detection takes 10 seconds."
+                            "Face-up detection takes 5 seconds. Face-down detection takes 5 seconds when proximity is near, otherwise 10 seconds. Charging is allowed only if enabled in Settings."
                 )
             }
         }
@@ -36,6 +35,10 @@ fun ContextLogScreen(history: List<String>, settings: UserSettings) {
                 style = MaterialTheme.typography.titleLarge
             ); if (history.isEmpty()) Text("No events yet.")
         }
-        items(history) { Text(it); HorizontalDivider() }
+        items(history) { event ->
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
+                Text(event, Modifier.fillMaxWidth().padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }

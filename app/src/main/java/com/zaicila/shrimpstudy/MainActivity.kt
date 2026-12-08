@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
             var tab by rememberSaveable { mutableStateOf(0) }
             ShrimpStudyTheme(darkTheme = settings.dark) {
                 Scaffold(bottomBar = {
-                    NavigationBar {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         listOf(
                             "Dashboard",
                             "Context Logic",
@@ -39,7 +39,12 @@ class MainActivity : ComponentActivity() {
                             NavigationBarItem(
                                 selected = tab == i,
                                 onClick = { tab = i },
-                                icon = { Text(listOf("⌂", "≡", "◇", "⚙")[i]) },
+                                icon = { Text(listOf("⌂", "≡", "◇", "⚙")[i], style = MaterialTheme.typography.titleLarge) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                ),
                                 label = { Text(label) })
                         }
                     }

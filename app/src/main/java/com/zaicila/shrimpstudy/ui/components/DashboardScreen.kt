@@ -1,6 +1,9 @@
 package com.zaicila.shrimpstudy.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -21,12 +24,16 @@ fun StudyCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
         Column(
-            Modifier.padding(16.dp),
+            Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
             content()
         }
     }
@@ -51,15 +58,23 @@ fun DashboardScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                "ShrimpStudy",
-                style = MaterialTheme.typography.headlineMedium
-            )
-            Button(onClick = if (s.monitoring) stop else start) {
-                Text(
-                    if (s.monitoring) "Stop monitoring"
-                    else "Start monitoring"
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🦐", style = MaterialTheme.typography.headlineMedium)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("ShrimpStudy", style = MaterialTheme.typography.headlineMedium)
+                    Text("Shrimply focus.   ", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (s.monitoring) "●  Monitoring active" else "○  Monitoring off", Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            if (s.monitoring) {
+                OutlinedButton(onClick = stop, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Stop monitoring") }
+            } else {
+                Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Start monitoring") }
             }
             if (wide) {
                 Row(
@@ -93,7 +108,8 @@ private fun Timers(
     StudyCard("Study session") {
         Text(
             clock(s.sessionSeconds),
-            style = MaterialTheme.typography.headlineLarge
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.primary
         )
         Text(
             when {
@@ -114,7 +130,8 @@ private fun Timers(
                     if (s.monitoring) s.remaining
                     else settings.focus * 60L
                 ),
-                style = MaterialTheme.typography.headlineLarge
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.primary
             )
             Text(
                 if (s.onBreak && s.monitoring) {
@@ -123,7 +140,13 @@ private fun Timers(
                     "Focus — ${settings.orientationLabel} to run"
                 }
             )
-            Text("Completed: ${s.completed}")
+            val duration = (if (s.onBreak && s.monitoring) settings.rest else settings.focus) * 60f
+            val remaining = if (s.monitoring) s.remaining.toFloat() else duration
+            LinearProgressIndicator(
+                progress = { (1f - remaining / duration.coerceAtLeast(1f)).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(8.dp)
+            )
+            Text("Completed focus intervals: ${s.completed}", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -133,7 +156,7 @@ private fun Sensors(
     settings: UserSettings
 ) {
     StudyCard("Live context sensors") {
-        Text("Accelerometer (m/s²)")
+        Text("ACCELEROMETER · m/s²", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             "X: %.2f  Y: %.2f  Z: %.2f".format(
                 s.x, s.y, s.z
@@ -145,6 +168,7 @@ private fun Sensors(
         Text(
             "$orientation: ${s.isFaceDown} · Still: ${s.isStationary}"
         )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text(
             "Proximity: ${
                 when {
@@ -168,6 +192,7 @@ private fun Sensors(
         if (!s.sensorAvailable) {
             Text("Accelerometer unavailable")
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text(
             if (settings.reverseZ ||
                 (s.proximityAvailable && s.near == true)
