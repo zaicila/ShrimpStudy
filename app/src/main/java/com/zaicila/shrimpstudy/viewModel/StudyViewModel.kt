@@ -1,51 +1,38 @@
 package com.zaicila.shrimpstudy.viewModel
 
 import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
-import com.zaicila.shrimpstudy.data.AccelerometerRepository
-import com.zaicila.shrimpstudy.model.StudyUiState
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import android.content.Intent
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.*
+import com.zaicila.shrimpstudy.data.*
+import com.zaicila.shrimpstudy.model.*
+import com.zaicila.shrimpstudy.service.StudyMonitoringService
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 class StudyViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = AccelerometerRepository(application)
-    private val _uiState = MutableStateFlow(
-        StudyUiState(sensorAvailable = repository.isAvailable)
-    )
-    val uiState = _uiState.asStateFlow()
-    private var previousX = 0f
-    private var previousY = 0f
-    private var previousZ = 0f
-    private var hasPreviousReading = false
-    init {
-        viewModelScope.launch {
-            repository.readings().collect { reading ->
-                val movement = if (hasPreviousReading) {
-                    abs(reading.x - previousX) +
-                            abs(reading.y - previousY) +
-                            abs((reading.z - previousZ))
-                } else {
-                    Float.MAX_VALUE
-                }
-                val faceDown = reading.z < -8f
-                val stationary = movement < 0.3f
-                _uiState.value = StudyUiState(
-                    x = reading.x,
-                    y = reading.y,
-                    z = reading.z,
-                    isFaceDown = faceDown,
-                    isStationary = stationary,
-                    isStudying = faceDown && stationary,
-                    sensorAvailable = repository.isAvailable
-                )
-                previousX = reading.x
-                previousY = reading.y
-                previousZ = reading.z
-                hasPreviousReading = true
-            }
-        }
+    private val store = StudyStore(application)
+    val uiState = LiveStudy.state.asStateFlow()
+    val settings = store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, UserSettings())
+    val history = store.history.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun save(s: UserSettings) {
+        viewModelScope.launch { store.save(s) }
+    }
+    fun clearHistory() {
+        viewModelScope.launch { store.clear() }
+    }
+    fun start() {
+        val app = getApplication<Application>(); ContextCompat.startForegroundService(
+            app,
+            Intent(app, StudyMonitoringService::class.java)
+        )
+    }
+    fun stop() {
+        val app = getApplication<Application>(); app.stopService(
+            Intent(
+                app,
+                StudyMonitoringService::class.java
+            )
+        )
     }
 }

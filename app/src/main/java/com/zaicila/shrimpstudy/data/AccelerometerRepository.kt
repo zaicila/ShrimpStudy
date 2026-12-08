@@ -14,7 +14,6 @@ data class Acceleration(
     val y: Float,
     val z: Float
 )
-
 class AccelerometerRepository(context: Context) {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE)
             as SensorManager
@@ -28,16 +27,21 @@ class AccelerometerRepository(context: Context) {
         }
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                trySend(Acceleration(
-                    event.values[0], event.values[1], event.values[2]))
+                trySend(
+                    Acceleration(
+                        event.values[0], event.values[1], event.values[2]
+                    )
+                )
             }
             override fun onAccuracyChanged(
                 sensor: Sensor?,
                 accuracy: Int
-            ) {}
+            ) {
+            }
         }
         val registered = sensorManager.registerListener(
-            listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+            listener, sensor, SensorManager.SENSOR_DELAY_NORMAL
+        )
         if (!registered) {
             close()
             return@callbackFlow
